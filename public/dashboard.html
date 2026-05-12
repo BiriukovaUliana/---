@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8"><title>Дашборд | Енергооблік</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+    <nav class="navbar navbar-dark bg-dark mb-4"><div class="container">
+        <span class="navbar-brand">Система Енергообліку (В3)</span>
+        <span class="navbar-text text-white me-3" id="uEmail"></span>
+        <button id="logoutBtn" class="btn btn-outline-light btn-sm">Вийти</button>
+    </div></nav>
+
+    <div class="container">
+        <div class="row">
+            <div class="col-md-8">
+                <div class="card shadow-sm"><div class="card-header bg-primary text-white">Показники</div><div class="card-body">
+                    <table class="table"><thead><tr><th>User ID</th><th>кВт·год</th><th>Дата</th></tr></thead><tbody id="mBody"></tbody></table>
+                </div></div>
+            </div>
+            <div class="col-md-4">
+                <div id="managerPanel" class="card mb-3 d-none border-success"><div class="card-body">
+                    <h5>Сформувати рахунок</h5>
+                    <input id="targetId" class="form-control mb-2" placeholder="ID Мешканця">
+                    <input id="amount" class="form-control mb-2" placeholder="Сума (грн)">
+                    <button id="sendBillBtn" class="btn btn-success w-100">Сформувати</button>
+                </div></div>
+                <div id="residentPanel" class="card d-none border-danger"><div class="card-body text-center">
+                    <p class="small text-muted">GDPR: Видалення даних</p>
+                    <button id="gdprDeleteBtn" class="btn btn-danger btn-sm">Видалити мій профіль</button>
+                </div></div>
+            </div>
+        </div>
+    </div>
+    <script>
+        const user = JSON.parse(localStorage.getItem('user'));
+        const token = localStorage.getItem('accessToken');
+        if (!user || !token) location.href = '/index.html';
+
+        document.getElementById('uEmail').textContent = `${user.email} (${user.role})`;
+        if (user.role === 'manager') document.getElementById('managerPanel').classList.remove('d-none');
+        else document.getElementById('residentPanel').classList.remove('d-none');
+
+        async function load() {
+            const res = await fetch('/api/meter/readings', { headers: {'Authorization': `Bearer ${token}`} });
+            const data = await res.json();
+            document.getElementById('mBody').innerHTML = data.map(m => `<tr><td>${m.userId}</td><td>${m.reading}</td><td>${m.date}</td></tr>`).join('');
+        }
+
+        async function sendBill() {
+            await fetch('/api/bills/generate', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json', 'Authorization': `Bearer ${token}`},
+                body: JSON.stringify({ userId: document.getElementById('targetId').value, amount: document.getElementById('amount').value })
+            });
+            alert('Рахунок створено!');
+        }
+
+        async function gdprDelete() {
+            if(confirm('Видалити дані?')) {
+                await fetch('/api/user/data', { method: 'DELETE', headers: {'Authorization': `Bearer ${token}`} });
+                localStorage.clear(); location.href = '/';
+            }
+        }
+        load();
+
+        document.getElementById('logoutBtn').addEventListener('click', () => { localStorage.clear(); location.href='/'; });
+        document.getElementById('sendBillBtn').addEventListener('click', sendBill);
+        document.getElementById('gdprDeleteBtn').addEventListener('click', gdprDelete);
+    </script>
+</body>
+</html>

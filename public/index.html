@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8"><title>Вхід | Енергооблік</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="icon" href="data:,">
+</head>
+<body class="bg-light">
+    <div class="container mt-5"><div class="row justify-content-center"><div class="col-md-5">
+        <div class="card shadow-sm border-0"><div class="card-body p-4">
+            <h3 class="text-center mb-4">Вхід у систему</h3>
+            <div id="alertBox" class="alert d-none"></div>
+            
+            <form id="loginForm">
+                <div class="mb-3">
+                    <label class="form-label">Електронна пошта</label>
+                    <input type="email" id="email" class="form-control" placeholder="test@kpi.ua" autocomplete="email" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Пароль</label>
+                    <input type="password" id="password" class="form-control" autocomplete="current-password" required>
+                </div>
+                <button type="submit" class="btn btn-success w-100 py-2">УВІЙТИ</button>
+            </form>
+            
+            <hr class="my-4">
+            <div class="text-center">
+                <p class="mb-1 text-muted">Ще не маєте акаунту?</p>
+                <a href="/register.html" class="btn btn-outline-primary btn-sm">Перейти до реєстрації</a>
+            </div>
+        </div></div>
+    </div></div></div>
+
+    <script>
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const alertBox = document.getElementById('alertBox');
+            alertBox.classList.add('d-none');
+
+            try {
+                const res = await fetch('/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        email: document.getElementById('email').value,
+                        password: document.getElementById('password').value
+                    })
+                });
+                
+                if (res.status === 401) throw new Error('Невірний email або пароль');
+                const result = await res.json();
+
+                if (res.ok) {
+                    localStorage.setItem('accessToken', result.accessToken);
+                    // Зберігаємо також refresh token у localStorage
+                    if(result.refreshToken) localStorage.setItem('refreshToken', result.refreshToken);
+                    localStorage.setItem('user', JSON.stringify(result.user));
+                    window.location.href = '/dashboard.html';
+                } else { throw new Error(result.error || 'Помилка'); }
+            } catch (err) {
+                alertBox.className = 'alert alert-danger';
+                alertBox.textContent = err.message;
+                alertBox.classList.remove('d-none');
+            }
+        });
+    </script>
+</body>
+</html>
